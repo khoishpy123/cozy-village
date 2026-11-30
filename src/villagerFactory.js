@@ -82,17 +82,17 @@ const TORSO = {
 const HAIR = {
   farm: (p, c) => p.add('ball1', c, 0, 0.04, -0.03, 0.26, 0.22, 0.24).add('box', c, -0.19, -0.08, -0.02, 0.06, 0.2, 0.16).add('box', c, 0.19, -0.08, -0.02, 0.06, 0.2, 0.16),
   wood: (p, c) => p.add('ball1', c, 0, 0.07, -0.03, 0.255, 0.2, 0.24)
-    .add('box', c, 0, -0.17, 0.1, 0.36, 0.17, 0.16).add('box', c, -0.2, -0.05, 0.04, 0.05, 0.2, 0.16).add('box', c, 0.2, -0.05, 0.04, 0.05, 0.2, 0.16)
+    .add('box', c, 0, -0.17, 0.1, 0.32, 0.17, 0.16).add('box', c, -0.195, -0.05, 0.05, 0.04, 0.16, 0.12).add('box', c, 0.195, -0.05, 0.05, 0.04, 0.16, 0.12)
     .add('box', '#5a3420', 0, -0.06, 0.2, 0.16, 0.035, 0.03),
-  stone: (p, c) => p.add('box', c, -0.2, -0.04, -0.02, 0.05, 0.12, 0.14).add('box', c, 0.2, -0.04, -0.02, 0.05, 0.12, 0.14),
+  stone: (p, c) => p.add('box', c, -0.2, -0.04, 0, 0.04, 0.1, 0.1).add('box', c, 0.2, -0.04, 0, 0.04, 0.1, 0.1),
   build: (p, c) => { p.add('ball1', c, 0, 0.08, -0.03, 0.26, 0.2, 0.25); for (const [x, z, r] of [[-0.1, 0.12, 0.6], [0.04, 0.14, -0.2], [0.14, 0.08, -0.7], [-0.04, 0.02, 0.1]]) p.add('cone', c, x, 0.24, z, 0.07, 0.14, 0.07, 0.5, 0, r); return p; },
-  herd: (p, c) => p.add('box', c, -0.2, -0.05, -0.02, 0.05, 0.14, 0.15).add('box', c, 0.2, -0.05, -0.02, 0.05, 0.14, 0.15).add('box', c, 0, -0.04, -0.2, 0.3, 0.18, 0.05),
+  herd: (p, c) => p.add('ball1', c, 0, 0.01, -0.05, 0.258, 0.21, 0.225).add('box', c, -0.215, -0.05, 0, 0.035, 0.12, 0.1).add('box', c, 0.215, -0.05, 0, 0.035, 0.12, 0.1),
   default: (p, c) => p.add('ball1', c, 0, 0.06, -0.04, 0.255, 0.2, 0.235),
 };
 // Mũ theo nghề
 const HAT = {
   farm: p => p.add('cyl', '#e7b860', 0, 0, 0, 0.46, 0.03, 0.46).add('cyl', '#e7b860', 0, 0.09, 0, 0.2, 0.17, 0.2).add('cyl', '#b0643a', 0, 0.03, 0, 0.205, 0.045, 0.205).add('cyl', '#d9a64c', 0, 0.18, 0, 0.17, 0.02, 0.17),
-  stone: p => p.add('dome', '#b8902e', 0, -0.02, 0, 0.27, 0.24, 0.28).add('cyl', '#a07a24', 0, -0.02, 0.02, 0.3, 0.03, 0.31).add('box', '#8a6a1e', 0, 0.12, 0, 0.04, 0.12, 0.5),
+  stone: p => p.add('dome', '#b8902e', 0, -0.02, 0, 0.27, 0.24, 0.28).add('cyl', '#a07a24', 0, -0.02, 0.02, 0.3, 0.03, 0.31).add('box', '#8a6a1e', 0, 0.1, 0, 0.04, 0.08, 0.4),
   herd: p => p.add('cyl', '#8a7a64', 0, 0.02, -0.01, 0.26, 0.08, 0.25).add('ball', '#8a7a64', 0, 0.07, -0.02, 0.24, 0.05, 0.22).add('box', '#7a6a54', 0, 0.0, 0.22, 0.24, 0.03, 0.14),
 };
 // Dụng cụ tay phải (gốc toạ độ ở bàn tay; trục cán dọc theo y)
@@ -102,8 +102,8 @@ const TOOL = {
   wood: { h: p => p.add('cyl6', '#8a5a33', 0, 0.22, 0, 0.026, 0.8, 0.026), m: p => p.add('box', '#a8aeb4', 0, 0.56, 0.08, 0.04, 0.22, 0.18).add('box', '#d8dde2', 0, 0.56, 0.175, 0.045, 0.22, 0.02) },
   stone: { h: p => p.add('cyl6', '#8a5a33', 0, 0.12, 0, 0.022, 0.72, 0.022), m: p => p.add('cone', '#8f969c', 0, 0.46, 0.12, 0.035, 0.26, 0.035, Math.PI / 2 - 0.25).add('cone', '#8f969c', 0, 0.46, -0.12, 0.035, 0.26, 0.035, -Math.PI / 2 + 0.25) },
   build: { h: p => p.add('cyl6', '#8a5a33', 0, 0.08, 0, 0.024, 0.46, 0.024), m: p => p.add('box', '#80868c', 0, 0.32, 0.03, 0.1, 0.1, 0.2) },
-  herd: p => p.add('ball', '#a8834f', 0, -0.06, 0.02, 0.11, 0.13, 0.09).add('cone', '#a8834f', 0, 0.08, 0.02, 0.05, 0.09, 0.05).add('box', '#7a5a33', 0, 0.06, 0.02, 0.09, 0.02, 0.07)
-    .add('ball', '#5a3a24', 0.03, -0.04, 0.11, 0.02).add('ball', '#5a3a24', -0.03, -0.08, 0.11, 0.02),
+  herd: p => p.add('ball', '#a8834f', 0.05, -0.06, 0.02, 0.11, 0.13, 0.09).add('cone', '#a8834f', 0.05, 0.08, 0.02, 0.05, 0.09, 0.05).add('box', '#7a5a33', 0.05, 0.06, 0.02, 0.09, 0.02, 0.07)
+    .add('ball', '#5a3a24', 0.08, -0.04, 0.11, 0.02).add('ball', '#5a3a24', 0.02, -0.08, 0.11, 0.02),
 };
 // Đồ tay trái
 const LEFT = {
@@ -164,6 +164,7 @@ function addHeld(grp, key, T, tier) {
   if (tier) m.material = TIER_MAT[tier];
   grp.add(m);
 }
+const TOOL_ROT = { wood: [-0.25, 0, -0.1], build: [0.45, 0, 0] };
 export function dressVillagerMesh(g, job, fallback = {}, tier = 0) {
   const p = g.userData.parts, L = LOOKS[job];
   p.shirt.color.set(L ? L.shirt : fallback.shirt || '#9b8a6e');
@@ -180,8 +181,10 @@ export function dressVillagerMesh(g, job, fallback = {}, tier = 0) {
   if (TOOL[job]) addHeld(p.toolG, 'tool:' + job, TOOL[job], tier);
   else if (!L && fallback.tool) p.toolG.add(fallback.tool(job));
   if (LEFT[job]) addHeld(p.leftG, 'left:' + job, LEFT[job], tier);
-  // Rìu của thợ đốn gỗ dựng đứng tì lên vai; dụng cụ khác cầm chĩa ra trước như cũ
-  p.toolG.rotation.set(job === 'wood' ? -0.25 : L ? 0.15 : Math.PI / 2, 0, 0);
+  // Rìu của thợ đốn gỗ dựng đứng tì lên vai, đầu cán nghiêng ra ngoài ~6° để lưỡi rìu không chạm tóc;
+  // búa thợ xây chĩa ra trước nhiều hơn để đầu búa không chạm tay áo; dụng cụ khác cầm chĩa ra trước như cũ
+  const R = TOOL_ROT[job] || (L ? [0.15, 0, 0] : [Math.PI / 2, 0, 0]);
+  p.toolG.rotation.set(R[0], R[1], R[2]);
 }
 
 export const VillagerMeshFactory = { create: createVillager, dress: dressVillagerMesh, LOOKS };
