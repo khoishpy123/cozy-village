@@ -5,6 +5,9 @@ import { STAGES, stageOf } from './crops.js';
 import { ZONES } from './world.js';
 import { BANNER_MS, bannerGate, DomPool, replay, setText } from './notify.js';
 
+// Chữ trên huy hiệu đỏ của thanh công cụ: rỗng = ẩn; quá 99 thì gọn thành "99+" cho vừa khung tròn
+export const badgeText = n => (n > 99 ? '99+' : n > 0 ? String(n) : '');
+
 const $ = id => document.getElementById(id);
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const costHtml = (game, cost) => {
@@ -369,11 +372,11 @@ export class UI {
     // Huy hiệu Nhật ký: số mục mới chưa xem (thông báo thường giờ chỉ ghi vào đây)
     if (this.logSeen === undefined || this.tab === 'log') this.logSeen = g.logN;
     const lb = this.logBtn || (this.logBtn = document.querySelector('#toolbar button[data-tab="log"]'));
-    const un = g.logN - this.logSeen, ut = un > 0 ? String(Math.min(99, un)) : '';
+    const un = g.logN - this.logSeen, ut = badgeText(un);
     if (lb && lb.dataset.n !== ut) lb.dataset.n = ut;
     if (this.codexSeen === undefined || this.tab === 'codex') this.codexSeen = g.codexN;
     const cb = this.codexBtn || (this.codexBtn = document.querySelector('#toolbar button[data-tab="codex"]'));
-    const cn = g.codexN - this.codexSeen, ct = cn > 0 ? String(cn) : '';
+    const cn = g.codexN - this.codexSeen, ct = badgeText(cn);
     if (cb && cb.dataset.n !== ct) cb.dataset.n = ct;
     setHtml($('popSub'), g.hungry ? '⚠️ Dân làng đang đói!' : `Dân số ${g.villagers.length} · Hạnh phúc ${hp}%`);
 
