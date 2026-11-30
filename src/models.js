@@ -164,6 +164,21 @@ function cottage(o) {
   }
   return g;
 }
+// Gờ ngói cho mái hai dốc dựng bằng roof(): n nẹp nổi trên mỗi mảng mái (dọc theo dốc, giống Nhà Gỗ) và một thanh nóc.
+// Trả về các phần mái { m, shade } để setRoofColor đổi màu cả gờ (gờ tối hơn mái 28%).
+function roofRibs(g, w, h, d, color, x, y, z, n = 5) {
+  const parts = [], half = w / 2, L = Math.hypot(half, h), a = Math.atan2(h, half), dc = darken(color), nx = h / L, ny = half / L, off = 0.035;
+  for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
+    const m = box(L + 0.04, 0.06, 0.09, dc, x + s * half / 2 + s * nx * off, y + h / 2 + ny * off, z - d / 2 + 0.15 + i * (d - 0.3) / (n - 1));
+    m.rotation.z = -s * a; g.add(m); parts.push({ m, shade: 0.72 });
+  }
+  const rc = box(0.18, 0.12, d + 0.1, dc, x, y + h + 0.01, z); g.add(rc); parts.push({ m: rc, shade: 0.72 });
+  return parts;
+}
+// Cột gỗ ở bốn góc tường (khung gỗ đồng bộ với Nhà Gỗ)
+function cornerPosts(g, x0, x1, z0, z1, y0, h, t = 0.16) {
+  for (const x of [x0, x1]) for (const z of [z0, z1]) g.add(box(t, h, t, C.timber, x, y0 + h / 2, z));
+}
 export function setRoofColor(model, color) {
   const parts = model.userData.roofParts;
   if (parts) for (const p of parts) p.m.material = mat(p.shade === 1 ? color : darken(color));
@@ -186,13 +201,19 @@ const B = {
     const g = cottage({ w: 2.7, d: 2.5, h: 1.8, rise: 1.45, color: roofs[v % 4], wall: v % 2 ? '#f3e4c3' : '#efd9b4', door: 0.65, doorX: 0.5, wins: [-0.55], chimney: [0.7, -0.55], shutter: ['#4f7fb3', '#5e9a52', '#c9493b', '#8a5aa8'][v % 4] });
     g.add(box(0.75, 0.16, 0.24, C.wood, -0.55, 0.92, 1.38));
     ['#f28cb1', '#ffd166', '#c39bd3'].forEach((c, i) => g.add(ball(0.1, 0, c, -0.77 + i * 0.22, 1.07, 1.38)));
-    g.add(box(0.5, 0.35, 0.35, C.woodLight, -1.05, 0.48, 1.55), cyl(0.22, 0.22, 0.5, 8, C.wood, 1.35, 0.55, 1.5));
+    // thùng gỗ và thùng tròn nằm trên mặt cỏ sát hai bên hông bệ đá (bệ rộng ±1,525), tránh hiên và bậc thềm phía trước
+    const crate = box(0.5, 0.35, 0.35, C.woodLight, -1.72, 0.175, 0.85); crate.rotation.y = Math.PI / 2; g.add(crate);
+    g.add(cyl(0.22, 0.22, 0.5, 8, C.wood, 1.77, 0.25, 0.85));
     return g;
   },
   lumber() {
     const g = new THREE.Group();
-    for (const [x, z] of [[-1.5, -1.2], [1.5, -1.2], [-1.5, 1.0], [1.5, 1.0]]) g.add(cyl(0.1, 0.12, 2.2, 6, C.woodDark, x, 1.1, z));
-    const r = box(3.6, 0.14, 2.9, C.wood, 0, 2.25, -0.1); r.rotation.x = -0.18; g.add(r);
+    // Mái nghiêng 0,18 rad, cao dần về phía trước: cột cao đúng tới mặt dưới mái tại vị trí cột (cắm sâu 0,03 cho khít)
+    const tilt = 0.18, under = z => 2.25 + (z + 0.1) * Math.sin(tilt) - 0.07 * Math.cos(tilt) + 0.03;
+    for (const [x, z] of [[-1.5, -1.2], [1.5, -1.2], [-1.5, 1.0], [1.5, 1.0]]) { const h = Math.round(under(z) * 1000) / 1000; g.add(cyl(0.1, 0.12, h, 6, C.woodDark, x, h / 2, z)); }
+    for (const z of [-1.2, 1.0]) g.add(box(3.25, 0.12, 0.12, C.woodDark, 0, under(z) - 0.09, z)); // 2 xà ngang đỡ mái
+    const r = box(3.6, 0.14, 2.9, C.wood, 0, 2.25, -0.1); r.rotation.x = -tilt; g.add(r);
+    for (const x of [-1.35, -0.45, 0.45, 1.35]) r.add(box(0.12, 0.06, 2.95, C.woodDark, x, 0.1, 0)); // 4 nẹp nổi trên mái
     const log = (x, y, z, l = 2.4) => { const m = cyl(0.22, 0.22, l, 7, C.trunk, x, y, z); m.rotation.z = Math.PI / 2; g.add(m); };
     for (let i = 0; i < 4; i++) log(0, 0.22, -0.9 + i * 0.45);
     for (let i = 0; i < 3; i++) log(0, 0.6, -0.68 + i * 0.45);
@@ -204,12 +225,22 @@ const B = {
   },
   quarry() {
     const g = new THREE.Group();
+    g.add(box(2.3, 0.22, 2.1, C.stoneDark, -0.7, 0.11, -0.6)); // bệ móng đá
     g.add(box(2.0, 1.4, 1.8, C.stone, -0.7, 0.7, -0.6), roof(2.3, 0.9, 2.1, C.roofDark, -0.7, 1.4, -0.6));
-    g.add(box(0.5, 0.9, 0.08, C.door, -0.7, 0.55, 0.32));
+    roofRibs(g, 2.3, 0.9, 2.1, C.roofDark, -0.7, 1.4, -0.6, 4);
+    cornerPosts(g, -1.7, 0.3, -1.5, 0.3, 0.22, 1.18, 0.14);
+    g.add(box(0.66, 0.98, 0.06, C.timber, -0.7, 0.71, 0.31), box(0.8, 0.1, 0.12, C.timber, -0.7, 1.22, 0.34)); // khung cửa + lanh tô
+    g.add(box(0.5, 0.9, 0.08, C.door, -0.7, 0.67, 0.32));
     g.add(ball(0.4, 0, C.stone, 0.9, 0.3, 0.8), ball(0.32, 0, C.stoneDark, 1.4, 0.25, 0.3), ball(0.28, 0, C.stone, 0.6, 0.25, 1.4));
     g.add(box(0.5, 0.35, 0.5, C.stone, 1.2, 0.18, -0.9), box(0.5, 0.35, 0.5, '#b5b4ad', 1.2, 0.53, -0.9));
-    g.add(box(0.9, 0.4, 0.6, C.wood, -0.6, 0.5, 1.4));
-    for (const z of [1.08, 1.72]) { const w = cyl(0.25, 0.25, 0.08, 10, C.woodDark, -0.6, 0.28, z); w.rotation.x = Math.PI / 2; g.add(w); }
+    // Xe đẩy: đứng bên hông trái (ngoài lối cửa x −0,95…−0,45), bánh chạm mặt cỏ, tay kéo hướng ra phía trước
+    const cart = new THREE.Group(); cart.position.set(-1.55, 0, 1.0); cart.rotation.y = -Math.PI / 2;
+    cart.add(box(0.9, 0.4, 0.6, C.wood, 0, 0.5, 0), ball(0.16, 0, C.stone, -0.15, 0.75, 0.05), ball(0.13, 0, C.stoneDark, 0.18, 0.73, -0.08));
+    for (const z of [-0.33, 0.33]) { const w = cyl(0.25, 0.25, 0.08, 10, C.woodDark, 0, 0.25, z); w.rotation.x = Math.PI / 2; cart.add(w); }
+    cart.add(cyl(0.04, 0.04, 0.74, 6, C.woodDark, 0, 0.25, 0).rotateX(Math.PI / 2)); // trục bánh
+    for (const z of [-0.2, 0.2]) { const hd = box(0.5, 0.05, 0.05, C.woodLight, 0.66, 0.5, z); hd.rotation.z = -0.35; cart.add(hd); }
+    cart.add(box(0.05, 0.05, 0.46, C.woodLight, 0.89, 0.41, 0)); // tay kéo
+    g.add(cart);
     return g;
   },
   farm() {
@@ -229,18 +260,22 @@ const B = {
       if (Math.abs(p) > 0.8) g.add(box(0.12, 0.5, 0.12, C.wood, p, 0.25, 2.9));
     }
     g.add(box(5.8, 0.07, 0.07, C.woodLight, 0, 0.38, -2.9), box(0.07, 0.07, 5.8, C.woodLight, -2.9, 0.38, 0), box(0.07, 0.07, 5.8, C.woodLight, 2.9, 0.38, 0));
-    g.add(box(2.1, 0.07, 0.07, C.woodLight, -1.85, 0.38, 2.9), box(2.1, 0.07, 0.07, C.woodLight, 1.85, 0.38, 2.9));
+    g.add(box(1.45, 0.07, 0.07, C.woodLight, -2.175, 0.38, 2.9), box(1.45, 0.07, 0.07, C.woodLight, 2.175, 0.38, 2.9)); // dừng tại tâm cọc cổng ±1,45
     return g;
   },
   windmill() {
     const g = new THREE.Group();
+    g.add(cyl(1.32, 1.4, 0.22, 8, C.stoneDark, 0, 0.11, 0)); // vòng móng đá thấp
     g.add(cyl(0.75, 1.15, 3.6, 8, C.stone, 0, 1.8, 0), cone(1.0, 1.2, 8, C.roofRed, 0, 4.2, 0));
-    g.add(box(0.5, 0.9, 0.1, C.door, 0, 0.55, 1.08));
-    const hub = new THREE.Group(); hub.position.set(0, 3.3, 0.95);
+    // Cửa trên mặt tháp chếch phải (góc 67,5°): khuất khỏi mặt phẳng cánh quạt ở phía trước, vẫn thấy từ góc camera
+    const dr = new THREE.Group(), da = Math.PI * 3 / 8; dr.position.set(Math.sin(da) * 1.04, 0, Math.cos(da) * 1.04); dr.rotation.y = da;
+    dr.add(box(0.66, 1.04, 0.06, C.timber, 0, 0.72, -0.02), box(0.5, 0.9, 0.08, C.door, 0, 0.67, 0.02), ball(0.04, 0, '#e5ac36', 0.16, 0.67, 0.08));
+    g.add(dr);
+    const hub = new THREE.Group(); hub.position.set(0, 3.8, 0.95); // đầu cánh thấp nhất cách đất 1,6 (cao hơn dân làng 1,35)
     hub.add(cyl(0.16, 0.16, 0.3, 8, C.woodDark, 0, 0, 0).rotateX(Math.PI / 2));
     for (let i = 0; i < 4; i++) {
       const p = new THREE.Group(); p.rotation.z = i * Math.PI / 2;
-      p.add(box(0.1, 2.6, 0.08, C.woodDark, 0, 1.3, 0.12), box(0.55, 1.9, 0.04, C.wall, 0.33, 1.55, 0.14));
+      p.add(box(0.1, 2.2, 0.08, C.woodDark, 0, 1.1, 0.12), box(0.55, 1.6, 0.04, C.wall, 0.33, 1.3, 0.14));
       hub.add(p);
     }
     g.add(hub);
@@ -251,11 +286,19 @@ const B = {
     const g = new THREE.Group();
     const rf = roof(3.2, 1.5, 3.0, C.roofDark, 0, 2.3, 0); g.userData.roof = rf;
     g.add(box(3.0, 0.3, 2.8, C.stone, 0, 0.15, 0), box(2.8, 2.0, 2.6, '#b5553f', 0, 1.3, 0), rf);
+    g.userData.roofParts = [{ m: rf, shade: 1 }, ...roofRibs(g, 3.2, 1.5, 3.0, C.roofDark, 0, 2.3, 0, 5)];
+    cornerPosts(g, -1.4, 1.4, -1.3, 1.3, 0.3, 2.0);
     g.add(box(1.1, 1.3, 0.08, '#8c3e2d', 0, 0.95, 1.32));
     const a = box(0.08, 1.6, 0.04, C.wall, 0, 0.95, 1.37); a.rotation.z = 0.7;
     const b = box(0.08, 1.6, 0.04, C.wall, 0, 0.95, 1.37); b.rotation.z = -0.7;
     g.add(a, b, box(1.3, 0.1, 0.06, C.wall, 0, 1.62, 1.37));
-    g.add(box(0.6, 0.6, 0.6, C.woodLight, 1.4, 0.3, 1.6), box(0.5, 0.5, 0.5, C.wood, 1.5, 0.85, 1.6), ball(0.3, 1, '#d9c39a', -1.4, 0.3, 1.6));
+    g.add(box(0.6, 0.6, 0.6, C.woodLight, 1.4, 0.3, 1.6), box(0.5, 0.5, 0.5, C.wood, 1.5, 0.85, 1.6));
+    // 2 cuộn rơm tròn nằm ngang (cuộn nhỏ gác lên rãnh cuộn lớn), có dây buộc
+    for (const [x, y, r] of [[-1.35, 0.28, 0.28], [-1.22, 0.71, 0.22]]) {
+      const bale = new THREE.Group(); bale.position.set(x, y, 1.68); bale.rotation.z = Math.PI / 2;
+      bale.add(cyl(r, r, 0.6, 8, '#e2c25e'), cyl(r + 0.01, r + 0.01, 0.04, 8, '#a07a35', 0, -0.15, 0), cyl(r + 0.01, r + 0.01, 0.04, 8, '#a07a35', 0, 0.15, 0));
+      g.add(bale);
+    }
     return g;
   },
   market() {
@@ -715,12 +758,20 @@ Object.assign(B, {
     const g = new THREE.Group();
     g.add(box(3.0, 0.3, 2.6, C.stone, 0, 0.15, 0.3), box(2.6, 1.9, 2.2, '#e9d6ad', 0, 1.25, 0.3));
     const rf = roof(3.0, 1.3, 2.6, '#7a4a3a', 0, 2.2, 0.3); g.userData.roof = rf; g.add(rf);
+    g.userData.roofParts = [{ m: rf, shade: 1 }, ...roofRibs(g, 3.0, 1.3, 2.6, '#7a4a3a', 0, 2.2, 0.3, 5)];
+    cornerPosts(g, -1.3, 1.3, -0.8, 1.4, 0.3, 1.9);
     g.add(box(0.65, 1.0, 0.08, C.door, 0.5, 0.8, 1.42)); win(g, -0.6, 1.4, 1.42);
-    const wheel = new THREE.Group(); wheel.position.set(0, 1.1, -1.3);
+    win(g, 1.31, 1.45, 0.45, Math.PI / 2); // cửa sổ hông phát sáng ấm (dùng chung vật liệu cửa sổ)
+    // Bánh xe nằm song song tường sau (mặt sau quay ra sông): nhóm ngoài xoay 90° để trục bánh (trục x của nhóm trong)
+    // cắm thẳng vào tường; game.js vẫn quay userData.wheel.rotation.x như cũ. Mép trong bánh cách bệ đá (z −1,0) ~0,1.
+    const wo = new THREE.Group(); wo.position.set(0, 1.1, -1.55); wo.rotation.y = Math.PI / 2; g.add(wo);
+    g.add(box(0.36, 0.36, 0.12, C.timber, 0, 1.1, -0.84)); // gối đỡ trục trên tường
+    const wheel = new THREE.Group();
     for (const x of [-0.35, 0.35]) { const r = new THREE.Mesh(geo('wrim', () => new THREE.TorusGeometry(1.05, 0.07, 6, 18)), mat(C.woodDark)); r.rotation.y = Math.PI / 2; r.position.x = x; wheel.add(r); }
     for (let i = 0; i < 8; i++) { const sp = new THREE.Group(); sp.rotation.x = i * Math.PI / 4; sp.add(box(0.75, 0.06, 0.06, C.wood, 0, 0, 0), box(0.06, 2.05, 0.06, C.woodLight, 0, 0, 0), box(0.72, 0.28, 0.05, C.wood, 0, 1.0, 0)); wheel.add(sp); }
     wheel.add(cyl(0.12, 0.12, 0.9, 8, C.woodDark).rotateZ(Math.PI / 2));
-    g.add(wheel);
+    wheel.add(place(cyl(0.1, 0.1, 0.72, 8, C.woodDark).rotateZ(Math.PI / 2), -0.38, 0, 0)); // trục gỗ nối tâm bánh vào tường nhà
+    wo.add(wheel);
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.userData.wheel = wheel;
     return g;
