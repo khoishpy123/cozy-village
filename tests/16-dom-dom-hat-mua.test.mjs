@@ -27,6 +27,10 @@ g.setHour(22); run(8, 1, 0); const S = sizes();
 ok(ff.mesh.visible && S.filter(o => o.s > 0.05).length >= 10, `Ban đêm mùa Hạ trời quang: ${S.filter(o => o.s > 0.05).length}/30 con đang sáng`);
 ok(S.filter(o => o.s > 0.05).every(o => { const y = o.y - heightAt(o.x, o.z); return y > 0.1 && y < 2.5; }), 'Bay thấp quanh bụi cây / hoa (cách mặt đất 0,1–2,5)');
 ok(S.filter(o => o.s > 0.05).every(o => Math.hypot(o.x - C.x, o.z - C.z) < 40), 'Chỉ bay quanh vùng camera (trong 40 ô)');
+// Quét dài (nhiều vòng đời, nhiều điểm neo trên đất dốc): không con nào sát / lún đất. Trước đây độ cao lấy theo mặt đất
+// tại điểm neo nên bay sang dốc cao hơn có lúc chỉ còn −0,02 (lỗi ngẫu nhiên trên GitHub Actions)
+{ let lo = Infinity, hi = -Infinity; for (let f = 0; f < 3000; f++) { ff.update(0.05, 1, 0, C); if (f % 10) continue; for (const o of sizes()) if (o.s > 0.05) { const y = o.y - heightAt(o.x, o.z); lo = Math.min(lo, y); hi = Math.max(hi, y); } }
+  ok(lo >= 0.1 && hi <= 2.5, `150 giây bay: luôn cách mặt đất ${lo.toFixed(2)}–${hi.toFixed(2)} (trong 0,1–2,5)`); }
 const nearPond = S.filter(o => o.s > 0.05 && Math.hypot(o.x - POND.x, o.z - POND.z) < POND.r + 3).length;
 ok(nearPond > 0, `Có đom đóm quanh bờ hồ (${nearPond} con)`);
 const before = S.map(o => o.x + ',' + o.z).join('|'); run(1, 1, 0); ok(sizes().map(o => o.x + ',' + o.z).join('|') !== before, 'Đom đóm bay lượn (vị trí đổi theo thời gian)');

@@ -37,7 +37,7 @@ export class Fireflies {
     const A = this.anchors;
     const add = (x, z, r, y) => {
       const d = (x - cx) ** 2 + (z - cz) ** 2; if (d > R2) return;
-      const a = A[n] || (A[n] = { x: 0, z: 0, r: 1, y: 0.6 }); a.x = x; a.z = z; a.r = r; a.y = y + heightAt(x, z); n++; // bám độ cao mặt đất
+      const a = A[n] || (A[n] = { x: 0, z: 0, r: 1, y: 0.6 }); a.x = x; a.z = z; a.r = r; a.y = y; n++; // y: độ cao so với mặt đất (cộng mặt đất lúc bay)
     };
     for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; add(POND.x + Math.cos(a) * (POND.r + 0.6), POND.z + Math.sin(a) * (POND.r + 0.6), 1.4, 0.7); }
     const deco = this.world.deco || {};
@@ -70,6 +70,8 @@ export class Fireflies {
       // Bay lượn: vòng tròn chậm có nhiễu, nhấp nhô lên xuống; sáng / tắt dần theo nhịp riêng của từng con
       const a = o.ph + o.t * o.sp;
       this.v.set(o.ax + Math.cos(a) * o.r + Math.sin(a * 2.3 + o.ph) * 0.25, o.ay + Math.sin(a * 1.7) * 0.25, o.az + Math.sin(a * 0.9) * o.r);
+      // Bám mặt đất ngay dưới chỗ đang bay (không theo điểm neo): bay sang dốc cao hơn cũng không sát / lún đất; trên mặt nước lấy mặt nước
+      this.v.y += Math.max(heightAt(this.v.x, this.v.z), 0.05);
       const fade = o.life ? Math.min(1, o.t / 1.2, (o.life - o.t) / 1.2) : 0;
       const blink = 0.55 + 0.45 * Math.sin(now * 2.6 + o.ph * 3);
       const s = Math.max(0.001, fade * blink * this.k * Math.min(2.2, Math.max(1, camDist / 45)));
