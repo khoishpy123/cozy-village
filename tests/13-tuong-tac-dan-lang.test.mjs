@@ -31,6 +31,8 @@ ok(chips.some(c => !c.stone && c.n >= 2 && c.n <= 3) && tree.shake > 0, `Rìu ch
 const rock = g.world.rocks[0]; v.anim = 'mine'; v.tree = null; v.rock = rock; chips.length = 0; v.lastK = undefined;
 for (let i = 0; i < 40; i++) { v.t += 0.05; g.animate(v); }
 ok(chips.some(c => c.stone) && rock.hitT > 0, 'Cuốc chạm đá: đá nảy, bắn vụn đá');
+// Không ai còn đập tảng đá này nữa, để chỉ lần nảy đặt tay dưới đây được đo (không phụ thuộc nhịp ngẫu nhiên)
+for (const o of g.villagers) if (o.rock === rock) { o.rock = null; o.anim = null; }
 const base = 0.55 + 0.45 * rock.stone / rock.max; rock.hitT = 0.12; g.update(0.05, 0.05);
 ok(rock.group.scale.x > base, `Đá nảy nhẹ (${base.toFixed(2)} → ${rock.group.scale.x.toFixed(3)})`);
 for (let i = 0; i < 10; i++) g.update(0.05, 0.05);
