@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Làng Rêu Xanh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <div id="hoverTip" class="hidden"></div>
+  <div id="pauseBadge" class="hidden">⏸ Đang tạm dừng · nhấn Space để tiếp tục</div>
+  <div id="rainbowSky"></div>
+  <div id="splash"><div class="sp panel"><div class="spi">🏡</div><h1 id="splashName">Làng Rêu Xanh</h1><p id="splashInfo"></p><button id="splashPlay">▶ Chơi</button><small>Game tự lưu · Phím H để xem trợ giúp</small></div></div>
+  <div id="hud">
+    <div id="hudtop">
+      <div class="badge panel">
+        <div class="avatar">🏡</div>
+        <div><div class="vname">Làng Rêu Xanh</div><div class="sub" id="popSub"></div></div>
+      </div>
+      <div id="res"></div>
+      <div id="speed" class="panel">
+      <span id="clock"></span>
+      <button id="skipBtn" class="hidden" title="Bỏ qua đêm (phím N)">⏭ Sáng</button>
+      <button id="timeBtn" title="Chỉnh thời gian (phím T)">⏱️</button>
+      <button id="helpBtn" title="Trợ giúp (phím H)">❓</button>
+      <button id="photoBtn" title="Chế độ chụp ảnh (phím P)">📷</button>
+      <button id="labelBtn" title="Bật/tắt trạng thái trên đầu dân làng (phím L)">🏷️</button>
+      <button id="musicBtn" title="Bật/tắt nhạc nền">🎵</button>
+      <button id="soundBtn" title="Bật/tắt âm thanh">🔊</button>
+      <button id="pauseBtn" title="Tạm dừng / tiếp tục (phím Space)">⏸</button>
+      <span class="splabel" title="Tốc độ">⏩</span>
+      <button data-s="1" class="on">x1</button><button data-s="2">x2</button><button data-s="3">x3</button>
+    </div>
+    </div>
+    <div id="volPanel" class="panel hidden"><h3>🔊 Âm lượng</h3><label>🎵 Nhạc nền <input id="volMusic" type="range" min="0" max="100"></label><button id="volMusicMute"></button><label>🔔 Tiếng động <input id="volSfx" type="range" min="0" max="100"></label><button id="volSfxMute"></button><label>🖥️ Đồ họa <select id="gfxSel"><option value="auto">Tự động</option><option value="high">Cao (PC: bóng động, đèn thật, tỏa sáng)</option><option value="low">Thấp (máy yếu)</option></select></label></div>
+    <div id="quests" class="panel"><h3>📜 Nhiệm vụ</h3><div id="questList"></div></div>
+    <div id="info" class="panel hidden"></div>
+    <div id="drawer" class="panel hidden"></div>
+    <div id="toolbar" class="panel">
+      <button data-tab="build"><i>🔨</i>Xây dựng</button>
+      <button data-tab="decor"><i>🌷</i>Trang trí</button>
+      <button data-tab="villagers"><i>👥</i>Dân làng</button>
+      <button data-tab="storage"><i>📦</i>Kho hàng</button>
+      <button data-tab="ach"><i>🏆</i>Thành tựu</button>
+      <button data-tab="codex"><i>📔</i>Sổ tay</button>
+      <button data-tab="log"><i>📖</i>Nhật ký</button>
+    </div>
+    <div id="mapwrap" class="panel"><button id="mapToggle" title="Thu nhỏ / mở bản đồ (phím M)">−</button><canvas id="minimap"></canvas></div>
+    <button id="merchantBtn" class="hidden"></button>
+    <button id="festBtn" class="hidden"></button>
+    <div id="tut" class="panel hidden"></div>
+    <div id="hint" class="hidden"></div>
+    <div id="toasts"></div>
+    <div id="summary" class="hidden"></div>
+    <div id="timePanel" class="panel hidden">
+      <h3>⏱️ Chỉnh thời gian (tester)</h3>
+      <div class="row"><span>🕐 Giờ</span><input id="tHour" type="range" min="0" max="23.9" step="0.1"><b id="tHourV"></b></div>
+      <div class="row"><span>Nhanh</span><button data-h="6">6:00</button><button data-h="12">12:00</button><button data-h="17.5">17:30</button><button data-h="21.5">21:30</button><button data-h="0">0:00</button></div>
+      <div class="row"><span>📅 Ngày <b id="tDayV"></b></span><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="3">+3</button><button data-d="12">+1 năm</button></div>
+      <div class="row"><span>🍃 Mùa</span><button data-se="0">🌸 Xuân</button><button data-se="1">🌻 Hạ</button><button data-se="2">🍂 Thu</button><button data-se="3">❄️ Đông</button></div>
+      <div class="row"><span>☁️ Thời tiết</span><button data-w="clear">☀️</button><button data-w="rain">🌧️</button><button data-w="storm">⛈️</button><button data-w="snow">🌨️</button><button data-w="leaves">🍃</button></div>
+      <div class="row"><span>⏩ Tốc độ</span><button data-sp="0">⏸ Dừng</button><button data-sp="1">x1</button><button data-sp="3">x3</button><button data-sp="5">x5</button><button data-sp="10">x10</button></div>
+    </div>
+    <div id="help" class="panel hidden">
+      <h3>🎮 Chế độ chơi</h3>
+      <div id="modeRow"><button data-act="mode:relax">🌿 Thư giãn</button><button data-act="mode:survival">🔥 Sinh tồn</button></div>
+      <p id="modeNote" class="modenote"></p>
+      <h3>❓ Cách chơi</h3>
+      <ul>
+        <li><b>Camera:</b> kéo chuột trái hoặc chuột phải để di chuyển, giữ chuột giữa hoặc phím Q / E để xoay, cuộn để phóng to (hoặc phím + / −). Phím W A S D hoặc mũi tên để lướt camera. Rê chuột lên ruộng, công trình, dân làng để xem nhanh thông tin. Điện thoại: một ngón kéo, chụm / mở hai ngón để phóng to và xoay.</li>
+        <li><b>Xây:</b> chọn công trình rồi bấm lên bản đồ (Shift để đặt tiếp, chuột phải/Esc để hủy). Cần có Thợ xây.</li>
+        <li><b>Dân làng:</b> giao nghề ở mục Dân làng, hoặc bấm vào từng người để đổi nghề, đổi tên, đổi trang phục.</li>
+        <li><b>Tặng món &amp; tay nghề:</b> trong thẻ dân làng bấm 🎁 Tặng món ăn, mỗi người nhận 1 món quà mỗi ngày (đổi lượt lúc 06:00 sáng). Đúng món yêu thích 💗 thì hồi nhiều năng lượng hơn, thêm kinh nghiệm và được ⚡ Hăng hái (+25% tốc độ) cả ngày. Mốc sao: 25 / 70 / 150 / 280 kinh nghiệm. Lên 3★ được dụng cụ thép (+15% tốc độ), 5★ được dụng cụ vàng (+30% tốc độ, 10% cơ hội thêm +1 khi thu hoạch hoặc khai thác).</li>
+        <li><b>Ruộng:</b> nhấn giữ rồi vuốt qua các ô luống để thu ô chín và gieo ô trống (trên điện thoại cũng vậy). Bấm vào ruộng để chọn giống. Cải xanh (ngắn ngày) quay vòng nhanh, Thanh long (dài ngày) lãi cao nhất. Nông dân phụ trách làm cây lớn nhanh hơn và tự thu hoạch; không có nông dân thì bấm 🧺 Thu hoạch.</li>
+        <li><b>Lương thực:</b> chuồng gà/bò, câu cá, vườn trái cây. Khi lương thực sắp cạn, dân làng tự nấu nông sản trong kho. Hết lương thực thì dân làng đói và làm chậm.</li>
+        <li><b>Xưởng Chế Biến:</b> bấm vào Xưởng để nấu món đặc sản (hàng đợi 3 món, mỗi cấp Xưởng thêm 1 ô). Khi có khói là đang nấu; khi huy hiệu vàng hiện trên nóc thì bấm vào Xưởng để thu món về Kho hàng.</li>
+        <li><b>Thương nhân:</b> bấm nút thông báo hoặc xe hàng để mở Bảng Đơn Hàng. Mỗi đơn trả cao hơn 35% so với bán lẻ; giao đủ 3/3 đơn trước khi thương nhân rời đi để nhận thêm gói quà (xu và hạt giống).</li>
+        <li><b>Độ Ấm Cúng:</b> mỗi món trang trí có điểm 💗; đạt mốc 30 / 80 / 150 điểm thì hạnh phúc làng không tụt dưới 30% / 40% / 50%. Đèn, ghế, hoa quanh lửa trại hoặc nhà ở (6 ô) giúp dân ngủ hồi sức nhanh hơn; hoa, bù nhìn, đèn và tối đa 2 đoạn hàng rào cạnh ruộng (4 ô) làm Đất Màu Mỡ, cây lớn nhanh hơn tới 25%.</li>
+        <li><b>Đoàn lữ hành:</b> cứ 4–5 ngày lại ghé rìa làng từ sáng tới hoàng hôn. Bấm vào lều để mời 1 dân Tinh anh (2★ hoặc 3★, cầm sẵn dụng cụ thép, làm nhanh hơn 20%) bằng xu và 2–3 món ăn nấu ở Xưởng. Cần còn ít nhất 1 chỗ ở trống; trong lúc đoàn ở làng không ai khác chuyển đến.</li>
+        <li><b>Mưa sao băng:</b> khoảng 1/5 số đêm trời quang. 3–4 Mảnh Sao Băng phát sáng rơi xuống bãi cỏ trống trong làng, giữ tới 10 giờ sáng hôm sau: chạm vào (hoặc chạm sát bên) để nhặt. Dùng mảnh để Chúc phúc +1★ cho dân làng trong thẻ dân làng (1 mảnh lên 2★/3★, 2 mảnh lên 4★, 3 mảnh lên 5★) hoặc chế tiểu cảnh hiếm Đèn Sao Băng (3 mảnh, +15 Ấm cúng) ở mục Trang trí.</li>
+        <li><b>Lễ hội theo năm (1 năm = 12 ngày):</b> ngoài chi phí, mỗi năm Lễ hội đòi hỏi nhiều hơn. Năm 1 cần 30 điểm Ấm cúng; năm 2 cần 80 điểm và dâng 2 món chế biến; năm 3 cần 150 điểm và 4 món (ít nhất 1 món cao cấp: mứt dâu, bánh bí hoặc nước ép thanh long); các năm sau tiếp tục tăng. Lễ hội đầu tiên của mỗi năm thưởng +2 chỗ ở vĩnh viễn trong Nhà Chung.</li>
+        <li><b>Lễ hội:</b> mỗi mùa tổ chức được 1 lần (từ ngày thứ 2 của mùa). Bấm 🎉 để xem bảng xác nhận: mỗi lễ hội là một cột mốc mở khóa vĩnh viễn (hạt Bí đỏ, kho rộng hơn, hạt Thanh long, bản vẽ công trình). Cả làng tụ họp quanh đống lửa, hồi đầy năng lượng, +15% hạnh phúc cả ngày và được Hưng phấn (cây lớn x2, sản lượng +20%) trong 3 phút.</li>
+        <li><b>Chế độ Sinh tồn ấm cúng:</b> lửa trại giữa sân đốt 2 🪵 gỗ mỗi ngày; hết gỗ hoặc gặp Mưa bão thì lửa tắt, bấm vào đống lửa để nhóm lại (3 🪵). Trời lạnh (ban đêm, mưa, mùa Đông) mà lửa tắt thì dân ngoài trời bị ❄️ Lạnh cóng, mất sức nhanh hơn 50%. Súp Rau Củ Ấm (dân tự lấy trong Kho hoặc ở Xưởng, hay bạn tặng tận tay) cho 🔥 Ấm áp 12 giờ, hết sợ lạnh. Mùa Đông có sương giá: cây lớn chậm thêm 50%, trừ ruộng có Đèn Lồng hoặc Đèn Đường trong 4 ô. Hết lương thực thì dân 😩 Đói bụng: làm chậm 40% và tạm ngưng nhận kinh nghiệm. Ban đêm cáo rừng có thể mò tới ăn rau chín: bấm vào cáo để đuổi (rơi 2 xu), hoặc đặt Bù Nhìn trong 4 ô quanh ruộng. Chế độ Thư giãn tắt toàn bộ các cơ chế này.</li>
+        <li><b>Nâng cấp:</b> Nhà Gỗ, Nhà Kho và Xưởng Chế Biến lên tới cấp 5 (các công trình khác cấp 3), chi phí tăng dần. Nhà cấp cao giúp dân ngủ hồi sức nhanh hơn 15% mỗi cấp; Nhà Kho +150 sức chứa mỗi cấp; Xưởng thêm 1 ô hàng đợi và nấu nhanh hơn 20% mỗi cấp. Bấm vào Lửa trại để nâng cấp (tới cấp 5): vùng ấm cúng rộng thêm 1 ô và dân nghỉ bên lửa hồi sức thêm 15% mỗi cấp. Màu cờ trên nóc cho biết cấp: xanh (2), vàng (3), đỏ (4), tím (5).</li>
+        <li><b>Sổ tay (phím O):</b> sưu tầm 15 nông sản (Thường, Vàng 15%, Đặc biệt 5%), 5 món ăn và 5 nghề đạt 5★. Biến thể Đặc biệt chỉ có khi ruộng thoả điều kiện: Cải xanh mùa Xuân, Thanh long mùa Hạ, Bí đỏ mùa Thu, Khoai tây có Bù Nhìn, Dâu tây có Đèn Lồng hoặc Đèn Đường trong 4 ô. Đủ mỗi nhóm mở lợi ích vĩnh viễn: +10% sản lượng, món ăn bán giá +15%, +10% tốc độ làm việc.</li>
+        <li><b>Quà quay lại:</b> đóng game ít nhất 10 phút rồi quay lại sẽ nhận gỗ, đá, xu theo số dân đang có nghề (tính tối đa 6 giờ).</li>
+        <li><b>Vùng đất mở rộng:</b> quanh làng có 4 vùng rừng (Xóm Đông, Nam, Tây, Bắc). Bấm biển gỗ giữa rừng để mở: cần Nhà Chung cấp 2, xu, gỗ, đá tăng dần và Điểm Ấm cúng (40 / 80 / 120 / 160, không bị trừ). Mở xong rừng giữa vùng được dọn thành đất xây, có đường nối về làng, cây để chặt và đá để khai thác.</li>
+        <li><b>Mở khóa:</b> nâng Nhà Chung để có thêm công trình và mở rộng làng.</li>
+      </ul>
+      <h3>⌨️ Phím tắt</h3>
+      <div class="keys"><span><kbd>B</kbd> Xây dựng</span><span><kbd>C</kbd> Trang trí</span><span><kbd>V</kbd> Dân làng</span><span><kbd>K</kbd> Kho hàng</span><span><kbd>U</kbd> Thành tựu</span><span><kbd>O</kbd> Sổ tay</span><span><kbd>J</kbd> Nhật ký</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Tốc độ</span><span><kbd>Space</kbd> Tạm dừng</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / mũi tên: Lướt camera</span><span><kbd>Q</kbd><kbd>E</kbd> Xoay camera</span><span><kbd>N</kbd> Bỏ qua đêm</span><span><kbd>P</kbd> Chụp ảnh</span><span><kbd>H</kbd> Trợ giúp</span><span><kbd>G</kbd> Mô hình 3D</span><span><kbd>M</kbd> Thu/mở bản đồ</span><span><kbd>L</kbd> Nhãn trạng thái</span><span><kbd>Esc</kbd> Đóng / hủy</span></div>
+      <div class="iobtns"><button id="viewerBtn">🧊 Xem mô hình 3D (phím G)</button><button data-act="retut">🧭 Xem lại hướng dẫn từng bước</button><button data-act="closehelp">Đóng</button></div>
+    </div>
+  </div>
+  <div id="photoBar"><button id="photoSave">📸 Lưu ảnh</button><button id="photoRot" class="on">🔄 Xoay camera</button><button id="photoExit">✖ Thoát (Esc)</button></div>
+  <input id="importFile" type="file" accept=".json,application/json" hidden />
+  <div id="photoView" class="hidden"><div class="pv"><img alt="Ảnh chụp Làng Rêu Xanh" /><p>Nếu ảnh chưa tự tải về: nhấp chuột phải vào ảnh → Lưu hình ảnh. Bấm ra ngoài để đóng.</p></div></div>
+  <div id="pasteBox" class="panel hidden"><h3>📥 Dán mã lưu</h3><textarea id="pasteText" placeholder="Dán mã lưu đã sao chép vào đây"></textarea><div class="iobtns"><button id="pasteOk">Nhập làng này</button><button id="pasteCancel">Hủy</button></div></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

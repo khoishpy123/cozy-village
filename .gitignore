@@ -1,0 +1,8 @@
+# Thư viện cài bằng npm và bản build (GitHub Actions tự build khi đẩy code)
+node_modules/
+dist/
+# Cấu hình máy cá nhân
+.claude/settings.local.json
+*.log
+.DS_Store
+Thumbs.db
