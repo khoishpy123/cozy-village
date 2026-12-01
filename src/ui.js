@@ -714,6 +714,7 @@ export class UI {
       }
       if (b.done && d.pop) { const r = g.restOf(b); st += r ? `<br>🏮 Góc ấm cúng: dân ngủ ở đây hồi sức nhanh hơn ${Math.round(r * 100)}%` : `<br><small>🏮 Đặt đèn lồng, ghế gỗ, bụi hoa trong ${String(COZY_R.rest).replace('.', ',')} ô quanh nhà để dân ngủ hồi sức nhanh hơn.</small>`; }
       if (b.done && d.cozyPoints) st += `<br>💗 +${d.cozyPoints} Ấm cúng${d.zone.includes('rest') ? ' · 🔥 hồi sức cho nhà và lửa trại gần đó' : ''}${d.zone.includes('farm') ? ' · 🌿 làm đất màu mỡ cho ruộng gần đó' : ''}`;
+      if (b.done && b.type === 'bakery') { const bs = g.bakersIn(b); st += bs.length ? `<br>🔥 Lò đang nướng · 🧑‍🍳 ${bs.map(o => o.name).join(', ')} đang làm bánh trong tiệm` : '<br>🌑 Lò nguội · chưa có thợ bánh trong tiệm'; }
       if (b.done && (b.type === 'lumber' || b.type === 'quarry')) st += ` · 📦 Kho tạm: ${b.stock || 0} ${b.type === 'lumber' ? 'gỗ' : 'đá'}${b.hauler ? ` (${b.hauler.name} đang chở về kho)` : ''}`;
       if (b.upgrading) st = `${b.repairing ? '🔧 Đang sửa chữa' : 'Đang nâng cấp'}: ${Math.floor(b.progress * 100)}% (${b.builders} thợ xây)`;
       if ((!b.done || b.upgrading) && !g.jobCount('build')) st += '<br>⚠️ Chưa có thợ xây! Giao việc ở mục Dân làng.';

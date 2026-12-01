@@ -50,6 +50,10 @@ export const glow = () => mat(C.window, { emissive: '#ffc85a', emissiveIntensity
 // Cửa sổ nhà đang có người ngủ: vật liệu dùng chung sáng ấm hơn (đổi qua lại, không thêm đèn thật)
 export const glowLit = () => mat('#ffe9b0', { emissive: '#ffc85a', emissiveIntensity: 1.6 });
 export const lampMat = () => mat('#ffd980', { emissive: '#ffb340', emissiveIntensity: 1.4 });
+// Miệng lò Tiệm Bánh: hai vật liệu dùng chung cho mọi tiệm (nguội / đang nướng). Game đổi qua lại khi có / hết Thợ bánh
+// bên trong; vật liệu sáng nhấp nháy bằng cách đổi cường độ phát sáng mỗi khung hình (không tạo vật liệu mới)
+let OVEN_ON = null;
+export const ovenMat = on => on ? (OVEN_ON || (OVEN_ON = new THREE.MeshStandardMaterial({ color: '#ffb066', emissive: '#ff5a1a', emissiveIntensity: 2.4, flatShading: true, roughness: 0.6 }))) : mat('#3a2a1e');
 function win(g, x, y, z, ry = 0) {
   const f = box(0.55, 0.55, 0.08, C.timber, x, y, z);
   const p = place(new THREE.Mesh(geo('win', () => new THREE.BoxGeometry(0.4, 0.4, 0.1)), glow()), x, y, z);
@@ -527,16 +531,28 @@ Object.assign(B, {
     g.userData.roofParts = [{ m: rf, shade: 1 }, ...roofRibs(g, 3.2, 1.4, 3.0, '#8a4b32', -0.1, 2.15, 0, 5, (s, z) => s < 0 && Math.abs(z + 0.6) < 0.3)];
     cornerPosts(g, -1.4, 1.2, -1.2, 1.2, 0.3, 1.8);
     g.add(box(0.81, 1.13, 0.06, C.timber, -0.5, 0.86, 1.21), box(0.95, 0.1, 0.12, C.timber, -0.5, 1.42, 1.24)); // khung cửa + lanh tô
-    g.add(box(0.65, 1.05, 0.08, C.door, -0.5, 0.82, 1.22));
+    // Cửa gỗ gắn bản lề (giống Nhà Gỗ): Group đặt ở mép trái khung, cánh lệch nửa bề rộng nên xoay quanh bản lề, mở vào trong.
+    // Lòng cửa tối nằm trong cánh cửa đóng (trước khung), chỉ lộ ra khi cửa mở.
+    const dw = 0.65, dz = 1.22, pv = new THREE.Group();
+    g.add(box(dw, 1.05, 0.01, '#2a1c12', -0.5, 0.82, 1.25));
+    pv.position.set(-0.5 - dw / 2, 0.82, dz); pv.userData.hs = 1;
+    pv.add(box(dw, 1.05, 0.08, C.door, dw / 2, 0, 0), ball(0.05, 0, '#e5ac36', dw * 0.82, 0, 0.06));
+    g.add(pv); g.userData.doors = [pv];
+    // Bậc đá trước cửa; lift: chân bước lên bậc (mép ngoài z 1,85, cao 0,14) rồi lên nền tiệm (mép bệ z 1,4, cao 0,3)
+    g.add(box(dw + 0.5, 0.14, 0.45, C.stone, -0.5, 0.07, 1.625));
+    g.userData.doorInfo = { x: -0.5, z: dz, w: dw, stand: 1.95, lift: [[1.85, 0.14], [1.4, 0.3]] };
     win(g, 0.45, 1.3, 1.22);
     const dome = place(new THREE.Mesh(geo('oven', () => new THREE.SphereGeometry(0.7, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)), mat('#c07a4a')), 1.45, 0.3, -0.3);
-    g.add(dome, box(0.35, 0.3, 0.1, '#3a2a1e', 1.45, 0.45, 0.38), box(1.5, 0.3, 1.5, C.stone, 1.45, 0.15, -0.3));
+    // Miệng lò: đổi vật liệu sáng / nguội theo việc có Thợ bánh trong tiệm (game.js). Bệ đá lò kéo dài ra sau làm gờ để củi
+    const mouth = place(new THREE.Mesh(geo('ovenMouth', () => new THREE.BoxGeometry(0.35, 0.3, 0.1)), ovenMat(false)), 1.45, 0.45, 0.38);
+    g.userData.ovenMouth = mouth;
+    g.add(dome, mouth, box(1.5, 0.3, 2.1, C.stone, 1.45, 0.15, -0.6));
     g.add(box(1.0, 0.45, 0.06, C.woodLight, -0.1, 2.45, 1.32));
     const bread = ball(0.17, 0, '#d9a05b', -0.1, 2.45, 1.38); bread.scale.set(1.6, 0.8, 0.6); g.add(bread);
     g.add(box(0.36, 1.0, 0.36, C.stone, -0.85, 2.8, -0.6), box(0.48, 0.12, 0.48, C.stoneDark, -0.85, 3.36, -0.6)); // ống khói + nắp viền
     g.userData.smoke = new THREE.Vector3(-0.85, 3.5, -0.6);
-    // bó củi xếp hình tháp sau lò nướng (không chắn miệng lò phía trước)
-    for (const [y, z] of [[0.09, -1.12], [0.09, -1.3], [0.09, -1.48], [0.245, -1.21], [0.245, -1.39], [0.4, -1.3]]) { const l = cyl(0.09, 0.09, 0.55, 6, C.trunk, 1.85, y, z); l.rotation.z = Math.PI / 2; g.add(l); }
+    // bó củi xếp hình tháp trên gờ bệ đá sau lò (nằm gọn trong mép bệ, không chắn miệng lò phía trước)
+    for (const [y, z] of [[0.09, -1.12], [0.09, -1.3], [0.09, -1.48], [0.245, -1.21], [0.245, -1.39], [0.4, -1.3]]) { const l = cyl(0.09, 0.09, 0.55, 6, C.trunk, 1.85, y + 0.3, z); l.rotation.z = Math.PI / 2; g.add(l); }
     return g;
   },
 });

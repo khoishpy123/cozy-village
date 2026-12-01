@@ -1,6 +1,6 @@
 // Trạng thái game: kinh tế, công trình, dân làng và nhiệm vụ.
 import * as THREE from 'three';
-import { makeCaravan, makeShard, shardMat, makeSheep, makeBuilding, makeScaffold, makeVillager, dressVillager, makeMerchant, makeChicken, makeCow, makeFestival, makeFox, makePorch, makePet, makeSnowman, makeBoat, applyOutfit, setRoofColor, mat, box, ball, glow, glowLit } from './models.js';
+import { makeCaravan, makeShard, shardMat, makeSheep, makeBuilding, makeScaffold, makeVillager, dressVillager, makeMerchant, makeChicken, makeCow, makeFestival, makeFox, makePorch, makePet, makeSnowman, makeBoat, applyOutfit, setRoofColor, mat, box, ball, glow, glowLit, ovenMat } from './models.js';
 import { FLAT_R as FR, riverDist, RIVER, BRIDGE, ZONES, inZone } from './world.js';
 import { Nav } from './nav.js';
 import { Terrain } from './terrain.js';
@@ -831,11 +831,14 @@ export class Game {
     return { ox: x, oz: o.z, sx: x, sz: b.z + Math.min(di.stand * sc, b.def.size + 0.4), ix: x, iz: b.z + (di.z - 0.5) * sc };
   }
   hasDoor(b) { const d = b.model && b.model.userData.doors; return !!(d && d.length); }
-  doorBegin(v, b, mode, p) {
+  // purpose: 'sleep' (vào nhà ngủ / ngủ dậy) hoặc 'bake' (Thợ bánh vào / ra Tiệm Bánh).
+  // Thợ bánh ra từ trong tiệm bắt đầu ở pha 'wait': còn ẩn, chờ lượt (lệch nhau) và chờ cửa mở xong mới hiện ở ngưỡng cửa
+  doorBegin(v, b, mode, p, purpose = 'sleep') {
     v.state = 'door'; v.path = null; v.then = null; v.wake = null;
-    v.door = { b, mode, ph: mode === 'in' ? 'app' : 'step', t: 0, ...p };
+    const wait = mode === 'out' && purpose === 'bake';
+    v.door = { b, mode, purpose, ph: mode === 'in' ? 'app' : wait ? 'wait' : 'step', t: 0, delay: wait ? Math.random() * VB.doorStagger : 0, ...p };
     if (mode === 'in') v.faceY = Math.PI; // quay mặt vào cửa (mặt trước nhà là +z)
-    else { v.faceY = 0; v.x = p.ix; v.z = p.iz; v.g.rotation.y = 0; v.g.visible = true; } // hiện ra từ trong ngưỡng cửa
+    else if (!wait) { v.faceY = 0; v.x = p.ix; v.z = p.iz; v.g.rotation.y = 0; v.g.visible = true; } // hiện ra từ trong ngưỡng cửa
   }
   // Bước chậm, thẳng (không tìm đường) tới một điểm của lối cửa; true khi đã tới
   doorMove(v, x, z, dt) {
@@ -847,6 +850,32 @@ export class Game {
   doorHide(v, D) {
     v.door = null; v.wake = null; v.state = 'sleep'; v.sleepAt = D.b; v.g.visible = false; v.x = D.ox; v.z = D.oz; v.sitY = 0;
     this.setLit(D.b, true);
+  }
+  // Thợ bánh đã vào trong tiệm: ẩn người, nướng bánh bên trong. Vị trí đặt ngoài sân (như người ngủ) để mọi lối ra tức thì
+  // (lễ hội, tua, chỉnh giờ, tải lại làng) đều hiện người ở bậc thềm, không hiện trong tường
+  bakeHide(v, D) {
+    v.door = null; v.wake = null; v.inside = D.b; v.g.visible = false; v.x = D.ox; v.z = D.oz; v.sitY = 0; v.state = 'think';
+  }
+  revealInside(v) { v.inside = null; v.g.visible = true; v.sitY = 0; }
+  // Hết ca / đổi việc: mở cửa từ bên trong rồi bước ra (tiệm không còn hoặc đang lễ hội thì hiện ngay ở bậc thềm)
+  leaveInside(v) {
+    const b = v.inside; v.inside = null;
+    if (this.fest || !b.done || !this.buildings.includes(b)) { v.g.visible = true; v.sitY = 0; v.state = 'think'; return; }
+    this.doorBegin(v, b, 'out', this.doorSpot(b, (Math.random() - 0.5) * 0.4), 'bake');
+  }
+  bakersIn(b) { return this.villagers.filter(v => v.inside === b); }
+  // Miệng lò sáng khi có Thợ bánh đang làm trong tiệm (vật liệu dùng chung, chỉ đổi khi khác), lửa nhấp nháy nhẹ
+  updateOvens() {
+    let any = false;
+    for (const b of this.buildings) if (b.type === 'bakery') b.ovenN = 0;
+    for (const v of this.villagers) if (v.inside && v.inside.type === 'bakery') v.inside.ovenN++;
+    for (const b of this.buildings) {
+      if (b.type !== 'bakery') continue;
+      b.ovenOn = !!(b.done && b.ovenN > 0); if (b.ovenOn) any = true;
+      const m = b.model.userData.ovenMouth, want = ovenMat(b.ovenOn);
+      if (m && m.material !== want) m.material = want;
+    }
+    if (any) ovenMat(true).emissiveIntensity = 2.2 + Math.sin(this.time * 9) * 0.25 + Math.sin(this.time * 23.7) * 0.15;
   }
   // Huỷ giữa chừng: hiện người ở ngoài sân, cửa tự khép (trạng thái mở được tính lại mỗi khung hình)
   doorAbort(v) {
@@ -870,7 +899,9 @@ export class Game {
     if (D.mode === 'in') {
       if (D.ph === 'app') { if (this.doorMove(v, D.sx, D.sz, dt)) { D.ph = 'open'; D.t = 0; } }
       else if (D.ph === 'open') { if (!door || k >= 1 || D.t > VB.doorOpen * 3) { D.ph = 'step'; D.t = 0; } }
-      else if (this.doorMove(v, D.ix, D.iz, dt)) return this.doorHide(v, D);
+      else if (this.doorMove(v, D.ix, D.iz, dt)) return D.purpose === 'bake' ? this.bakeHide(v, D) : this.doorHide(v, D);
+    } else if (D.ph === 'wait') {
+      if (D.t >= D.delay && (!door || k >= 1 || D.t > D.delay + VB.doorOpen * 3)) { D.ph = 'step'; D.t = 0; v.x = D.ix; v.z = D.iz; v.faceY = 0; v.g.rotation.y = 0; v.g.visible = true; }
     } else if (D.ph === 'step') { if (this.doorMove(v, D.ox, D.oz, dt)) { D.ph = 'close'; D.t = 0; } }
     else if (!door || k <= 0 || D.t > VB.doorWait) { v.door = null; v.state = 'think'; v.sitY = 0; return; } // cửa khép xong mới đi làm
     this.doorLift(v, b);
@@ -881,7 +912,7 @@ export class Game {
     want.clear();
     for (const v of this.villagers) {
       const D = v.door;
-      if (v.state === 'door' && D) { if (D.ph === 'open' || (D.ph === 'step' && (D.mode === 'in' || v.z < D.sz + 0.05))) want.add(D.b); }
+      if (v.state === 'door' && D) { if (D.ph === 'open' || (D.ph === 'wait' && D.t >= D.delay) || (D.ph === 'step' && (D.mode === 'in' || v.z < D.sz + 0.05))) want.add(D.b); }
       else if (v.state === 'sleep' && v.wake && v.sleepAt && v.wake.t >= v.wake.delay) want.add(v.sleepAt);
     }
     for (const b of want) act.add(b);
@@ -903,9 +934,10 @@ export class Game {
   settleDoors() {
     for (const v of this.villagers) {
       if (v.state === 'door' && v.door) {
-        if (v.door.mode === 'in' && this.sleepTime() && !this.fest) this.doorHide(v, v.door);
+        if (v.door.mode === 'in' && v.door.purpose !== 'bake' && this.sleepTime() && !this.fest) this.doorHide(v, v.door);
         else this.doorAbort(v);
       } else if (v.state === 'sleep') v.wake = null;
+      if (v.inside) { this.revealInside(v); v.then = null; v.state = 'think'; } // Thợ bánh trong tiệm: ra ngay ở bậc thềm
     }
     if (this.doorBs) { for (const b of this.doorBs) { b.doorK = 0; this.poseDoor(b, 0); } this.doorBs.clear(); }
     this.shadowDirty();
@@ -1167,7 +1199,7 @@ export class Game {
   chilly() { return this.nightTime() || this.weather === 'rain' || this.weather === 'storm' || this.weather === 'snow' || this.season() === 3; }
   fireWarm() { return !this.survival || this.fireLit || !!this.fest; }
   warm(v) { return this.time < (v.warmUntil || 0); }
-  isCold(v) { return this.survival && !this.fireWarm() && v.state !== 'sleep' && !this.warm(v) && this.chilly(); }
+  isCold(v) { return this.survival && !this.fireWarm() && v.state !== 'sleep' && !v.inside && !this.warm(v) && this.chilly(); } // trong tiệm bên lò: ấm
   // Ngọn lửa trại hiện theo trạng thái (nhóm lễ hội tự ẩn/hiện cả cụm lửa trại)
   syncFire() {
     const fl = this.world.campfire && this.world.campfire.userData && this.world.campfire.userData.flames;
@@ -1608,14 +1640,18 @@ export class Game {
       if (!o) continue;
       p.t += dt;
       let tx, tz;
-      if (o.state === 'sleep' && o.sleepAt) { const e = this.edgePoint(o.sleepAt, p.x, p.z); tx = e.x; tz = e.z; }
+      const at = o.state === 'sleep' && o.sleepAt ? o.sleepAt : o.inside; // chủ đang ngủ / làm trong tiệm: chờ trước công trình
+      if (at) { const e = this.edgePoint(at, p.x, p.z); tx = e.x; tz = e.z; }
       else { const a = o.g.rotation.y + (p.type === 'dog' ? 2.4 : -2.4); tx = o.x + Math.sin(a) * 1.1; tz = o.z + Math.cos(a) * 1.1; }
+      const T = this.petOut(tx, tz, 0); tx = T.x; tz = T.z; // đích nằm trong công trình: lấy điểm sát tường
       const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), P = p.g.userData.parts;
       const moving = d > (p.type === 'cat' ? 1.0 : 0.5);
       if (moving) {
         const st = Math.min(d, Math.min(4.2, 1 + d * 1.4) * dt);
         p.x += dx / d * st; p.z += dz / d * st;
-        p.g.rotation.y = Math.atan2(dx, dz);
+        // Không đi xuyên tường: đẩy ra mép vùng chiếm chỗ rồi trượt dọc tường vòng qua công trình
+        const q = this.petOut(p.x, p.z, st, tx, tz); p.x = q.x; p.z = q.z;
+        p.g.rotation.y = Math.atan2(q.hit ? q.dx : dx, q.hit ? q.dz : dz);
       }
       const k = Math.sin(p.t * 14);
       P.legs.forEach((l, i) => { l.rotation.x = moving ? k * (i % 2 ? 0.6 : -0.6) : 0; });
@@ -1628,6 +1664,29 @@ export class Game {
     }
   }
 
+  // Vùng chiếm chỗ của công trình với thú cưng: cùng quy tắc chặn với bộ tìm đường của dân làng (ruộng, công trình trên sông,
+  // đồ không chặn đường thì đi qua được). Điểm nằm trong vùng thì đẩy ra cạnh gần nhất; st > 0: trượt thêm dọc tường về phía
+  // góc gần đích để không đứng kẹt khi đích nằm ngay sau công trình. Trả về toạ độ mới và hướng trượt.
+  petOut(x, z, st, tx = x, tz = z) {
+    // Trượt về góc tường cho đường vòng ngắn hơn (tính theo cả vị trí hiện tại và đích), không đảo chiều khi đích nằm ngay sau công trình
+    const corner = (p, t, c, s) => (Math.abs(p - (c - s)) + Math.abs(t - (c - s)) <= Math.abs(p - (c + s)) + Math.abs(t - (c + s)) ? -1 : 1);
+    const R = this.petOutR || (this.petOutR = { x: 0, z: 0, hit: false, dx: 0, dz: 0 });
+    R.x = x; R.z = z; R.hit = false; R.dx = 0; R.dz = 0;
+    for (const b of this.buildings) {
+      if (b.type === 'farm' || b.def.onRiver || b.def.noBlock || !b.def.size) continue;
+      const s = b.def.size + 0.15, ex = R.x - b.x, ez = R.z - b.z;
+      if (Math.abs(ex) >= s || Math.abs(ez) >= s) continue;
+      R.hit = true;
+      if (s - Math.abs(ex) < s - Math.abs(ez)) {
+        R.x = b.x + (ex < 0 ? -s : s);
+        const dir = corner(R.z, tz, b.z, s); R.z += dir * st; R.dx = 0; R.dz = dir;
+      } else {
+        R.z = b.z + (ez < 0 ? -s : s);
+        const dir = corner(R.x, tx, b.x, s); R.x += dir * st; R.dx = dir; R.dz = 0;
+      }
+    }
+    return R;
+  }
   // ---------- Điểm làng đẹp ----------
   beauty() {
     const done = this.buildings.filter(b => b.done);
@@ -1667,7 +1726,7 @@ export class Game {
   }
   bringMeal(v, w, tries) {
     this.walk(v, w.x + 0.6, w.z + 0.6, () => {
-      if (!this.villagers.includes(w) || w.state === 'sleep') { w.mealBy = null; v.target = null; return; }
+      if (!this.villagers.includes(w) || w.state === 'sleep') { w.mealBy = null; v.target = null; return; } // Thợ bánh trong tiệm: đưa cơm tới tận cửa
       if (Math.hypot(w.x - v.x, w.z - v.z) > 2.5 && tries < 4) return this.bringMeal(v, w, tries + 1);
       w.energy = 100; w.mealBy = null; v.meal = false; v.target = null;
       this.stats.meals = (this.stats.meals || 0) + 1;
@@ -1778,24 +1837,31 @@ export class Game {
     }
     if (!best) return this.wander(v);
     v.task = 'bake';
-    const p = this.edgePoint(best, v.x, v.z);
-    this.walk(v, p.x, p.z, () => {
-      this.face(v, best.x, best.z);
-      this.work(v, 6, 'bake', () => {
-        if (this.res.food >= 15) {
-          this.res.food -= 6;
-          const c = Math.round(5 * (1 + 0.25 * (best.level - 1)) * (1 + this.sumLevels('watermill', 0.5, 0.25)));
-          this.res.coins += c;
-          this.stats.baked++;
-          this.fx(best.x, 3.5, best.z, `+${c} 🪙`);
-          this.fly(best.x, 3, best.z, 'coins', c);
-        } else if (this.time - this.bakeWarn > 60) {
-          this.bakeWarn = this.time;
-          this.toast('🥖 Tiệm bánh cần ít nhất 15 lương thực trong kho để nướng bánh.');
-        }
-      });
+    // Đi tới trước cửa tiệm, mở cửa, bước lên bậc thềm vào trong rồi đóng cửa (ẩn người); nướng bánh bên trong
+    const p = this.doorSpot(best, (Math.random() - 0.5) * 0.4);
+    this.walk(v, p.ox, p.oz, () => {
+      if (!best.done || !this.buildings.includes(best) || v.job !== 'bake' || this.fest || this.sleepTime()) return;
+      this.doorBegin(v, best, 'in', p, 'bake');
     });
   }
+  // Một mẻ bánh trong tiệm (6 giây như cũ): ở lại bên trong qua nhiều mẻ, chỉ ra khi hết ca / đổi việc (decide)
+  bakeRound(v, b) {
+    v.task = 'bake';
+    this.work(v, 6, 'bake', () => {
+      if (this.res.food >= 15) {
+        this.res.food -= 6;
+        const c = Math.round(5 * (1 + 0.25 * (b.level - 1)) * (1 + this.sumLevels('watermill', 0.5, 0.25)));
+        this.res.coins += c;
+        this.stats.baked++;
+        this.fx(b.x, 3.5, b.z, `+${c} 🪙`);
+        this.fly(b.x, 3, b.z, 'coins', c);
+      } else if (this.time - this.bakeWarn > 60) {
+        this.bakeWarn = this.time;
+        this.toast('🥖 Tiệm bánh cần ít nhất 15 lương thực trong kho để nướng bánh.');
+      }
+    });
+  }
+  wantBench(v) { return v.energy < VB.benchBelow && v.job !== 'child' && this.time >= (v.benchT || 0) && !!this.freeBench(v); }
 
   // ---------- Công trình ----------
   snap(type, x, z) {
@@ -2531,6 +2597,12 @@ export class Game {
   next(v) { const f = v.then; v.then = null; v.state = 'think'; if (f) f(); }
 
   decide(v) {
+    // Thợ bánh đang trong tiệm: làm tiếp mẻ sau, hoặc mở cửa bước ra khi hết ca (giờ ngủ, lễ hội, mệt cần nghỉ, đổi việc)
+    if (v.inside) {
+      const b = v.inside;
+      if (!this.fest && !this.sleepTime() && v.job === 'bake' && !v.carry && b.done && this.buildings.includes(b) && !this.wantBench(v)) return this.bakeRound(v, b);
+      return this.leaveInside(v);
+    }
     if (this.fest) return this.party(v);
     if (v.carry) {
       const d = this.dropTarget(v);
@@ -2617,7 +2689,7 @@ export class Game {
     for (let i = 0; i < vs.length; i++) {
       const a = vs[i]; if (a.state === 'sleep' || a.state === 'door' || a.g.visible === false) continue;
       for (let j = i + 1; j < vs.length; j++) {
-        const b = vs[j]; if (b.state === 'sleep' || b.state === 'door' || (a.state !== 'walk' && b.state !== 'walk')) continue;
+        const b = vs[j]; if (b.state === 'sleep' || b.state === 'door' || b.g.visible === false || (a.state !== 'walk' && b.state !== 'walk')) continue;
         const dx = a.x - b.x, dz = a.z - b.z; if (dx * dx + dz * dz > VB.greetR * VB.greetR) continue;
         const key = a.id < b.id ? a.id * 100000 + b.id : b.id * 100000 + a.id;
         if (now - (T.get(key) ?? -1e9) < VB.greetCd) continue;
@@ -3076,13 +3148,15 @@ export class Game {
   // ---------- Trạng thái ngắn của dân làng ----------
   statusOf(v) {
     const s = this.baseStatus(v);
-    if (v.state === 'sleep') return s;
+    if (v.state === 'sleep' || v.inside) return s;
     if (this.isCold(v)) return '❄️ Lạnh cóng · ' + s;
     if (this.starving()) return '😩 Đói bụng · ' + s;
     return s;
   }
   baseStatus(v) {
     if (v.state === 'sleep') { const r = this.restOf(v.sleepAt) + this.homeLvRest(v.sleepAt); return r ? `💤 Ngủ ngon · hồi sức +${Math.round(r * 100)}%` : '💤 Đang ngủ'; }
+    if (v.inside) return '🥖 Đang nướng bánh trong tiệm';
+    if (v.state === 'door' && v.door && v.door.purpose === 'bake') return v.door.mode === 'out' ? '🚪 Đang ra khỏi Tiệm Bánh' : '🚪 Đang vào Tiệm Bánh làm việc';
     if (v.state === 'door') return v.door && v.door.mode === 'out' ? '🚪 Vừa ngủ dậy, đang ra khỏi nhà' : '🚪 Đang vào nhà đi ngủ';
     if (v.state === 'skate') return '⛸️ Đang trượt băng';
     if (v.meal) return `🍱 Mang cơm${v.target ? ' cho ' + v.target.name : ''}`;
@@ -3211,6 +3285,7 @@ export class Game {
     this.skipWas = !!this.skipping;
     for (const v of this.villagers) this.updateVillager(v, dt);
     this.updateDoors(dt);
+    this.updateOvens();
     this.frameMul = undefined;
   }
   checkQuests() {
@@ -3346,6 +3421,7 @@ export class Game {
   updateVillager(v, dt) {
     v.t += dt;
     if (v.door && v.state !== 'door') this.doorAbort(v); // trạng thái bị đổi từ nơi khác: không để người tàng hình
+    if (v.inside && !(v.state === 'think' || (v.state === 'work' && v.task === 'bake'))) this.revealInside(v); // Thợ bánh bị gọi đi việc khác
     if (v.state === 'sleep') {
       const b = v.sleepAt;
       if (this.fest || (!this.sleepTime() && (!b || !b.done || !this.buildings.includes(b)))) { v.state = 'think'; v.g.visible = true; v.sleepAt = null; v.wake = null; }

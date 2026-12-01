@@ -122,10 +122,25 @@ export class Ambient {
     // Danh sách mái nhà chỉ tính lại khi có công trình mới đặt / xây xong (không lọc mảng mỗi khung hình)
     if (this.roofKey !== this.game.auraVer) { this.roofKey = this.game.auraVer; this.roofs = this.game.buildings.filter(b => b.done && b.model.userData.roof); }
     const roofs = this.roofs;
-    const roofTop = b => { if (b.roofY === undefined || b.roofLvl !== b.level) { b.roofY = new THREE.Box3().setFromObject(b.model.userData.roof).max.y; b.roofLvl = b.level; } return b.roofY; };
+    // Đỉnh mái theo toạ độ thế giới: cập nhật ma trận trước khi đo (lúc mới vào game ma trận chưa tính, đo ra ~0,07 làm mèo
+    // nằm lọt trong nhà sát mặt đất); đo lại khi đổi cấp hoặc đổi mô hình
+    // roofC: tâm nóc mái (khung bao của cả phần mái: mái hai mảng / mái lệch tâm như Xưởng Chế Biến)
+    const roofTop = b => {
+      if (b.roofY === undefined || b.roofLvl !== b.level || b.roofM !== b.model) {
+        const ud = b.model.userData, bx = new THREE.Box3(), tmp = new THREE.Box3();
+        b.model.updateWorldMatrix(true, true);
+        b.roofY = bx.setFromObject(ud.roof).max.y;
+        for (const p of ud.roofParts || []) bx.union(tmp.setFromObject(p.m));
+        b.roofC = { x: (bx.min.x + bx.max.x) / 2, y: bx.max.y, z: (bx.min.z + bx.max.z) / 2 }; b.roofLvl = b.level; b.roofM = b.model;
+      }
+      return b.roofY;
+    };
+    // Chỗ mèo nằm: trên nóc mái, lệch 0,9 dọc theo nóc về phía trước (giữa nóc có tháp đồng hồ Nhà Chung / ống khói)
+    // nằm trên cùng của cả phần mái (kể cả thanh nóc), không bị vùi trong nóc mái
+    const perch = b => { roofTop(b); const r = b.model.rotation.y; return { x: b.roofC.x + Math.sin(r) * 0.9, y: b.roofC.y - 0.03, z: b.roofC.z + Math.cos(r) * 0.9 }; };
     if (!this.roofCat && roofs.length) {
-      const g = makePet('cat'); const b = roofs[Math.floor(Math.random() * roofs.length)];
-      g.position.set(b.x, roofTop(b) - 0.2, b.z); this.scene.add(g);
+      const g = makePet('cat'); const b = roofs[Math.floor(Math.random() * roofs.length)], pp = perch(b);
+      g.position.set(pp.x, pp.y, pp.z); this.scene.add(g);
       this.roofCat = { g, on: b, t: 0, nap: 20 + Math.random() * 30, jump: null, state: 'nap', x: b.x, z: b.z };
       g.userData.pick = { kind: 'roofcat', ref: this.roofCat };
     }
@@ -142,7 +157,7 @@ export class Ambient {
         if (!roofs.includes(rc.on)) rc.t = rc.nap;
         if (rc.t > rc.nap && roofs.length > 1) {
           const next = roofs.filter(b => b !== rc.on)[Math.floor(Math.random() * (roofs.length - 1))];
-          rc.jump = { a: { x: rc.g.position.x, y: rc.g.position.y, z: rc.g.position.z }, b: { x: next.x, y: roofTop(next) - 0.2, z: next.z }, k: 0 };
+          rc.jump = { a: { x: rc.g.position.x, y: rc.g.position.y, z: rc.g.position.z }, b: perch(next), k: 0 };
           rc.on = next; rc.state = 'jump';
         }
       }
@@ -237,8 +252,9 @@ export class Ambient {
       const sp = b.done && b.model.userData.smoke;
       if (!sp) continue;
       if (b.def.workshop && !b.cooking) continue; // Xưởng: chỉ có khói khi đang nấu
+      if (b.type === 'bakery' && !b.ovenOn) continue; // Tiệm Bánh: chỉ có khói khi lò đang nướng (có Thợ bánh trong tiệm)
       b.smokeT -= dt;
-      if (b.smokeT <= 0) { b.smokeT = b.def.workshop ? 0.45 + Math.random() * 0.4 : 1.2 + Math.random() * 2.2; this.puff(b.root.localToWorld(v.copy(sp))); }
+      if (b.smokeT <= 0) { b.smokeT = b.def.workshop || b.ovenOn ? 0.45 + Math.random() * 0.4 : 1.2 + Math.random() * 2.2; this.puff(b.root.localToWorld(v.copy(sp))); }
     }
   }
 }

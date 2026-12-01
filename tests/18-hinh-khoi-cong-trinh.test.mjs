@@ -137,6 +137,8 @@ const postDepth = (roof, posts) => { const inv = roof.matrixWorld.clone().invert
   ok(!g.userData.roofParts.slice(1).some(p => bb(p.m).intersectsBox(chim) && P(p.m).depth === 0.09), `Tiệm Bánh: ${g.userData.roofParts.length - 2} nẹp gờ ngói, không nẹp nào đâm vào ống khói`);
   const mouth = new THREE.Box3(new THREE.Vector3(1.2, 0, 0.3), new THREE.Vector3(1.7, 1, 2)), logs = ms.filter(m => m.geometry.type === 'CylinderGeometry' && P(m).height === 0.55);
   ok(logs.length === 6 && logs.every(l => !bb(l).intersectsBox(mouth)), 'Tiệm Bánh: bó củi 6 khúc cạnh lò, không chắn miệng lò');
+  const ledge = bb(ms.find(m => isBox(m, 1.5, 0.3, 2.1)));
+  ok(logs.every(l => { const x = bb(l); return x.min.y >= ledge.max.y - 0.01 && x.min.x >= ledge.min.x && x.max.x <= ledge.max.x && x.min.z >= ledge.min.z && x.max.z <= ledge.max.z; }), 'Tiệm Bánh: bó củi nằm gọn trên gờ bệ đá của lò (không nhô ra khỏi mép bệ)');
 }
 
 // 10) Xưởng Chế Biến: thùng gỗ không đâm tường / ra ngoài bệ, trụ ép áp sát ngoài thành bể

@@ -14,7 +14,7 @@ import { Sound } from './sound.js';
 import { ModelViewer } from './viewer.js';
 import { Ambient } from './ambient.js';
 import { UI } from './ui.js';
-import { makeBuilding, glow, glowLit, lampMat } from './models.js';
+import { makeBuilding, glow, glowLit, lampMat, ovenMat } from './models.js';
 import { Minimap } from './minimap.js';
 import { AssetManager } from './assets.js';
 import { Particles } from './particles.js';
@@ -494,6 +494,7 @@ function tipFor(pk) {
     const r = game.restOf(b);
     more += `\n🛏️ ${n}/${game.bedsOf(b)} chỗ ở${r ? ` · 🏮 ấm cúng: ngủ hồi sức +${Math.round(r * 100)}%` : ''}`;
   }
+  if (b.type === 'bakery') { const bs = game.bakersIn(b); more += bs.length ? `\n🔥 Lò đang nướng · 🧑‍🍳 ${bs.map(o => o.name).join(', ')}` : '\n🌑 Lò nguội · chưa có thợ bánh trong tiệm'; }
   return `${d.icon} ${d.name}${lv}${more}`;
 }
 function updateHover(dt) {
@@ -664,8 +665,8 @@ const lampMeshes = [], cands = [], LP = new THREE.Vector3(), LAMP_C = new THREE.
 const visibleUp = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
 function scanLamps() {
   lampMeshes.length = 0;
-  const lm = lampMat();
-  scene.traverse(o => { if (o.isMesh && o.material === lm) lampMeshes.push(o); });
+  const lm = lampMat(), om = ovenMat(true); // đèn lồng + miệng lò Tiệm Bánh đang nướng (nguồn sáng thật cho bể đèn điểm)
+  scene.traverse(o => { if (o.isMesh && (o.material === lm || o.material === om)) lampMeshes.push(o); });
 }
 function pickLights() {
   const T = controls.target, R2 = LIGHT_R * LIGHT_R;
@@ -674,7 +675,8 @@ function pickLights() {
     const d = (x - T.x) ** 2 + (z - T.z) ** 2; if (d > R2) return;
     const c = cands[n] || (cands[n] = {}); c.src = src; c.x = x; c.y = y; c.z = z; c.d = d; c.kind = kind; n++;
   };
-  for (const m of lampMeshes) { if (!visibleUp(m)) continue; m.getWorldPosition(LP); add(m, LP.x, LP.y - 0.1, LP.z, 0); }
+  const lm = lampMat(), om = ovenMat(true);
+  for (const m of lampMeshes) { if (!visibleUp(m) || (m.material !== lm && m.material !== om)) continue; m.getWorldPosition(LP); add(m, LP.x, LP.y - 0.1, LP.z, 0); } // lò vừa nguội: nhả đèn ngay, không chờ lần quét sau
   for (const b of game.buildings) if (b.lit && b.done) add(b, b.x, 1.4, b.z + b.def.size * 0.95, 1);
   const list = cands.slice(0, n).sort((a, b) => a.d - b.d).slice(0, LIGHT_N);
   const keep = new Set(list.map(c => c.src));
@@ -808,7 +810,7 @@ function refreshLabels() {
   if (show || alert) {
     const starving = game.starving();
     for (const v of game.villagers) {
-      if (v.state === 'sleep' || !(show || starving || game.isCold(v))) continue;
+      if (v.state === 'sleep' || !v.g.visible || !(show || starving || game.isCold(v))) continue; // ngủ / làm trong tiệm (ẩn): không hiện nhãn
       const d = Math.hypot(v.x - T.x, v.z - T.z);
       if (d < 28) { v._ld = d; labelNear.push(v); }
     }
@@ -879,7 +881,7 @@ function updateBubbles(dt) {
     const b = bubbles[i];
     b.t += dt;
     fv.set(b.v.x, 2.1, b.v.z).project(camera);
-    if (b.t > 4 || fv.z > 1 || b.v.state === 'sleep' || photo || !b.on) { bubblePool.free(b); b.listed = false; bubbles.splice(i, 1); continue; }
+    if (b.t > 4 || fv.z > 1 || b.v.state === 'sleep' || !b.v.g.visible || photo || !b.on) { bubblePool.free(b); b.listed = false; bubbles.splice(i, 1); continue; }
     b.v._bub = frameId; // nhãn trên đầu tạm ẩn khi đang nói
     place(b, (fv.x * 0.5 + 0.5) * innerWidth, (-fv.y * 0.5 + 0.5) * innerHeight, Math.min(1, b.t * 5, (4 - b.t) * 2));
   }
