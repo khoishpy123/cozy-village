@@ -243,9 +243,9 @@ canvas { touch-action: none; }
 #info .wardrobe summary { cursor: pointer; }
 
 /* Âm lượng */
-#volPanel { position: absolute; top: 62px; right: 12px; width: 240px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; z-index: 5; }
+#volPanel { position: absolute; top: 62px; right: 12px; width: 240px; max-width: calc(100vw - 24px); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; z-index: 5; }
 #volPanel h3 { grid-column: 1 / -1; margin: 0; font-size: 14px; font-weight: 900; }
-#volPanel label { display: grid; gap: 2px; font-size: 12px; font-weight: 800; }
+#volPanel label { display: grid; gap: 2px; font-size: 12px; font-weight: 800; min-width: 0; }
 #volPanel input { width: 100%; accent-color: #79b84a; }
 #volPanel button { border: 2px solid var(--edge); background: #fff; border-radius: 8px; padding: 3px 8px; font-weight: 900; font-size: 11px; }
 @media (max-width: 700px) { #volPanel { top: 44px; right: 6px; } }
@@ -265,7 +265,8 @@ canvas { touch-action: none; }
 #help .modenote { margin: 0 0 10px; font-size: 12px; font-weight: 700; line-height: 1.45; opacity: 0.85; }
 #help .keys { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; font-weight: 800; }
 kbd { display: inline-block; min-width: 20px; text-align: center; background: #fff; border: 2px solid var(--edge); border-bottom-width: 3px; border-radius: 6px; padding: 0 5px; margin-right: 2px; font: inherit; }
-#volPanel select { font: inherit; font-size: 12px; border: 2px solid var(--edge); border-radius: 8px; padding: 2px 4px; background: #fff; }
+/* Ô chọn Đồ họa: không để lựa chọn dài nhất kéo giãn bảng tràn ra mép màn hình */
+#volPanel select { width: 100%; min-width: 0; text-overflow: ellipsis; font: inherit; font-size: 12px; border: 2px solid var(--edge); border-radius: 8px; padding: 2px 4px; background: #fff; }
 #splash { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, rgba(255, 248, 231, .35), rgba(60, 40, 15, .55)); }
 #splash .sp { text-align: center; padding: 26px 34px; width: min(420px, 90vw); }
 #splash .spi { font-size: 56px; }

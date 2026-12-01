@@ -43,7 +43,11 @@ export class UI {
     $('volSfx').addEventListener('input', e => hooks.setVolume('sfx', e.target.value / 100));
     $('volSfxMute').addEventListener('click', () => { const on = hooks.toggleSound(); setSb(on); $('volSfxMute').textContent = on ? 'Tắt' : 'Bật'; });
     $('volSfxMute').textContent = hooks.soundOn() ? 'Tắt' : 'Bật';
-    sb.addEventListener('click', () => vp.classList.toggle('hidden'));
+    sb.addEventListener('click', () => {
+      // Đặt bảng ngay dưới thanh đồng hồ (thanh này xuống dòng ở màn hình hẹp nên chiều cao thay đổi)
+      const sp = $('speed'); if (sp) vp.style.top = Math.round(sp.getBoundingClientRect().bottom + 6) + 'px';
+      vp.classList.toggle('hidden');
+    });
     const mb = $('musicBtn'), setMb = on => { mb.style.opacity = on ? '1' : '0.4'; mb.title = on ? 'Tắt nhạc nền' : 'Bật nhạc nền'; };
     setMb(hooks.musicOn());
     mb.addEventListener('click', () => { const on = hooks.toggleMusic(); setMb(on); $('volMusicMute').textContent = on ? 'Tắt' : 'Bật'; });
